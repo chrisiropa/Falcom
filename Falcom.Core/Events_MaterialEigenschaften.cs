@@ -30,9 +30,6 @@ namespace Falcom
       int DiMasseTolPos,
       int DiMasseTolNeg,
       float RKraftStufenPro100Kg,
-      bool XAbwurfFlach,
-      bool XAbwurfAbzett,
-      bool XAbwurfTippen,
       bool XNachfassenMagAus,
       bool XNachfassenMagDauernd,
       bool XKreislauf);

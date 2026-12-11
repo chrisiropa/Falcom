@@ -26,15 +26,6 @@ IF COL_LENGTH(N'dbo.FALCOM_MATERIAL', N'diMasseTol_neg') IS NULL
 IF COL_LENGTH(N'dbo.FALCOM_MATERIAL', N'rKraftStufenPro100Kg') IS NULL
    ALTER TABLE dbo.FALCOM_MATERIAL ADD rKraftStufenPro100Kg decimal(18, 3) NOT NULL CONSTRAINT DF_FALCOM_MATERIAL_rKraftStufenPro100Kg DEFAULT (0);
 
-IF COL_LENGTH(N'dbo.FALCOM_MATERIAL', N'xAbwurfFlach') IS NULL
-   ALTER TABLE dbo.FALCOM_MATERIAL ADD xAbwurfFlach bit NOT NULL CONSTRAINT DF_FALCOM_MATERIAL_xAbwurfFlach DEFAULT (0);
-
-IF COL_LENGTH(N'dbo.FALCOM_MATERIAL', N'xAbwurfAbzett') IS NULL
-   ALTER TABLE dbo.FALCOM_MATERIAL ADD xAbwurfAbzett bit NOT NULL CONSTRAINT DF_FALCOM_MATERIAL_xAbwurfAbzett DEFAULT (0);
-
-IF COL_LENGTH(N'dbo.FALCOM_MATERIAL', N'xAbwurfTippen') IS NULL
-   ALTER TABLE dbo.FALCOM_MATERIAL ADD xAbwurfTippen bit NOT NULL CONSTRAINT DF_FALCOM_MATERIAL_xAbwurfTippen DEFAULT (0);
-
 IF COL_LENGTH(N'dbo.FALCOM_MATERIAL', N'xNachfassenMag_Aus') IS NULL
    ALTER TABLE dbo.FALCOM_MATERIAL ADD xNachfassenMag_Aus bit NOT NULL CONSTRAINT DF_FALCOM_MATERIAL_xNachfassenMag_Aus DEFAULT (0);
 
@@ -100,9 +91,6 @@ BEGIN
       (@MaterialBaseID + 13, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_diMasseTol_pos', @MaterialNodePrefix + N'PARA.diMasseTol_pos', N'Payload', N'Int32', CAST(1 AS bit)),
       (@MaterialBaseID + 14, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_diMasseTol_neg', @MaterialNodePrefix + N'PARA.diMasseTol_neg', N'Payload', N'Int32', CAST(1 AS bit)),
       (@MaterialBaseID + 15, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_rKraftStufenPro100Kg', @MaterialNodePrefix + N'PARA.rKraftStufenPro100Kg', N'Payload', N'Float', CAST(1 AS bit)),
-      (@MaterialBaseID + 16, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_xAbwurfFlach', @MaterialNodePrefix + N'PARA.xAbwurfFlach', N'Payload', N'Bit', CAST(1 AS bit)),
-      (@MaterialBaseID + 17, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_xAbwurfAbzett', @MaterialNodePrefix + N'PARA.xAbwurfAbzett', N'Payload', N'Bit', CAST(1 AS bit)),
-      (@MaterialBaseID + 18, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_xAbwurfTippen', @MaterialNodePrefix + N'PARA.xAbwurfTippen', N'Payload', N'Bit', CAST(1 AS bit)),
       (@MaterialBaseID + 19, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_xNachfassenMag_Aus', @MaterialNodePrefix + N'PARA.xNachfassenMag_Aus', N'Payload', N'Bit', CAST(1 AS bit)),
       (@MaterialBaseID + 20, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_xNachfassenMag_Dauernd', @MaterialNodePrefix + N'PARA.xNachfassenMag_Dauernd', N'Payload', N'Bit', CAST(1 AS bit)),
       (@MaterialBaseID + 21, CAST(105 AS bigint), N'Material' + @MaterialIndexText + N'_PARA_xKreislauf', @MaterialNodePrefix + N'PARA.xKreislauf', N'Payload', N'Bit', CAST(1 AS bit));
@@ -129,9 +117,6 @@ BEGIN
       diMasseTol_pos = CONVERT(int, COALESCE(m.diMasseTol_pos, 0)),
       diMasseTol_neg = CONVERT(int, COALESCE(m.diMasseTol_neg, 0)),
       rKraftStufenPro100Kg = CONVERT(real, COALESCE(m.rKraftStufenPro100Kg, 0)),
-      xAbwurfFlach = CONVERT(bit, COALESCE(m.xAbwurfFlach, 0)),
-      xAbwurfAbzett = CONVERT(bit, COALESCE(m.xAbwurfAbzett, 0)),
-      xAbwurfTippen = CONVERT(bit, COALESCE(m.xAbwurfTippen, 0)),
       xNachfassenMag_Aus = CONVERT(bit, COALESCE(m.xNachfassenMag_Aus, 0)),
       xNachfassenMag_Dauernd = CONVERT(bit, COALESCE(m.xNachfassenMag_Dauernd, 0)),
       xKreislauf = CONVERT(bit, COALESCE(m.xKreislauf, 0))

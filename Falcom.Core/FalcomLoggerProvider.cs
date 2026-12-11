@@ -7,6 +7,7 @@ public sealed class FalcomLoggerProvider : ILoggerProvider
    private readonly FalcomFileSink _fileSink;
    private readonly FalcomConsoleSink _consoleSink;
    private readonly FalcomUiLogSink _uiLogSink;
+   private readonly SqlCommandDiagnostics _sqlDiagnostics;
 
    public FalcomLoggerProvider(
       FalcomFileSink fileSink,
@@ -16,6 +17,7 @@ public sealed class FalcomLoggerProvider : ILoggerProvider
       _fileSink = fileSink;
       _consoleSink = consoleSink;
       _uiLogSink = uiLogSink;
+      _sqlDiagnostics = new SqlCommandDiagnostics(new FalcomLogger("Falcom.SqlCommand", fileSink, consoleSink, uiLogSink));
    }
 
    public ILogger CreateLogger(string categoryName)
@@ -25,6 +27,7 @@ public sealed class FalcomLoggerProvider : ILoggerProvider
 
    public void Dispose()
    {
+      _sqlDiagnostics.Dispose();
       _fileSink.Dispose();
    }
 }

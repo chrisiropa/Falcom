@@ -11,6 +11,7 @@ namespace Falcom
       public const string AuftragNummerNodeName = "Nr";
       public const string AuftragTeilfahrtNodeName = "TeilNr";
       public const string QuelleNodeName = "Quelle";
+      public const string QuelleLeerNodeName = "QuelleLeer";
       public const string ZielNodeName = "Ziel";
       public const string StatusNodeName = "Status";
       public const string IstGewichtNodeName = "IstMasse";
@@ -23,6 +24,7 @@ namespace Falcom
       public static string AuftragsNummerOPCNode { get; private set; } = string.Empty;
       public static string TeilfahrtIDOPCNode { get; private set; } = string.Empty;
       public static string KranQuelleOPCNode { get; private set; } = string.Empty;
+      public static string QuelleLeerOPCNode { get; private set; } = string.Empty;
       public static string KranZielOPCNode { get; private set; } = string.Empty;
       public static string StatusOPCNode { get; private set; } = string.Empty;
       public static string IstGewichtOPCNode { get; private set; } = string.Empty;
@@ -30,6 +32,7 @@ namespace Falcom
       public int AuftragsNummer { get; init; }
       public int TeilfahrtID { get; init; }
       public string KranQuelle { get; init; }
+      public int QuelleLeer { get; init; }
       public string KranZiel { get; init; }
       public int Status { get; init; }
       public double IstGewicht { get; init; }
@@ -76,6 +79,7 @@ namespace Falcom
          AuftragsNummerOPCNode = GetRequiredOpcNode(opcNodes, AuftragNummerNodeName);
          TeilfahrtIDOPCNode = GetRequiredOpcNode(opcNodes, AuftragTeilfahrtNodeName);
          KranQuelleOPCNode = GetRequiredOpcNode(opcNodes, QuelleNodeName);
+         QuelleLeerOPCNode = GetRequiredOpcNode(opcNodes, QuelleLeerNodeName);
          KranZielOPCNode = GetRequiredOpcNode(opcNodes, ZielNodeName);
          StatusOPCNode = GetRequiredOpcNode(opcNodes, StatusNodeName);
          IstGewichtOPCNode = GetRequiredOpcNode(opcNodes, IstGewichtNodeName);
@@ -100,11 +104,12 @@ namespace Falcom
       //11..20 Lagerboxen
       //100..103 Chargierwagen
 
-      public KranfahrtBeendetEvent(int auftragsNummer, int teilfahrtID, string kranQuelle, string kranZiel, int status, double istGewicht, int änderungsZähler)
+      public KranfahrtBeendetEvent(int auftragsNummer, int teilfahrtID, string kranQuelle, string kranZiel, int status, double istGewicht, int änderungsZähler, int quelleLeer)
       {
          AuftragsNummer = auftragsNummer;
          TeilfahrtID = teilfahrtID;
          KranQuelle = kranQuelle;
+         QuelleLeer = quelleLeer;
          KranZiel = kranZiel;
          Status = status;
          IstGewicht = istGewicht;

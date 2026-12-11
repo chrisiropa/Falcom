@@ -28,11 +28,8 @@ namespace Falcom
       private ProcessState? _lastLoggedState;
       private int watchdogEventPending;
       private int watchdogValue;
-      private int watchdogEventsInCurrentMinute;
       private int cwWatchdogEventPending;
       private int cwWatchdogValue;
-      private int cwWatchdogEventsInCurrentMinute;
-      private DateTime nextWatchdogSummaryUtc = DateTime.UtcNow.AddMinutes(1);
 
       public Worker(
           ILogger<Worker> logger,
@@ -101,8 +98,9 @@ namespace Falcom
                         {
                            try
                            {
-                              watchdogEventsInCurrentMinute++;
-                              LogWatchdogSummaryIfDue(watchdogEvent.LebensZaehler);
+                              _logger.LogInformation(
+                                 "0043|Watchdog-Event wird verarbeitet. LebensZaehler={LebensZaehler}.",
+                                 watchdogEvent.LebensZaehler);
 
                               await RunOpcDispatcherOperationWithTimeoutAsync(
                                  $"Event_101 Watchdog LebensZaehler={watchdogEvent.LebensZaehler}",
@@ -125,8 +123,9 @@ namespace Falcom
                         {
                            try
                            {
-                              cwWatchdogEventsInCurrentMinute++;
-                              LogCwWatchdogSummaryIfDue(cwWatchdogEvent.LebensZaehler);
+                              _logger.LogInformation(
+                                 "0306|CW-Watchdog-Event wird verarbeitet. LebensZaehler={LebensZaehler}.",
+                                 cwWatchdogEvent.LebensZaehler);
 
                               await RunOpcDispatcherOperationWithTimeoutAsync(
                                  $"Event_301 CW-Watchdog LebensZaehler={cwWatchdogEvent.LebensZaehler}",
@@ -358,16 +357,17 @@ namespace Falcom
                         if (falcomEvent is KranfahrtBeendetEvent kranfahrtBeendetEvent)
                         {
                            _logger.LogInformation(
-                              "0084|KranfahrtBeendet wird an Datenbank uebergeben: Auftrag={AuftragID}, Teilfahrt={TeilfahrtID}, Quelle={Quelle}, Ziel={Ziel}, Status={Status}, IstGewicht={IstGewicht}, AenderungsZaehler={AenderungsZaehler}.",
+                              "0084|KranfahrtBeendet wird an Datenbank uebergeben: Auftrag={AuftragID}, Teilfahrt={TeilfahrtID}, Quelle={Quelle}, Ziel={Ziel}, Status={Status}, IstGewicht={IstGewicht}, AenderungsZaehler={AenderungsZaehler}, QuelleLeer={QuelleLeer}.",
                               kranfahrtBeendetEvent.AuftragsNummer,
                               kranfahrtBeendetEvent.TeilfahrtID,
                               kranfahrtBeendetEvent.KranQuelle,
                               kranfahrtBeendetEvent.KranZiel,
                               kranfahrtBeendetEvent.Status,
                               kranfahrtBeendetEvent.IstGewicht,
-                              kranfahrtBeendetEvent.ÄnderungsZähler);
+                              kranfahrtBeendetEvent.ÄnderungsZähler,
+                              kranfahrtBeendetEvent.QuelleLeer);
 
-                           bool istSpsRueckmeldefehler = kranfahrtBeendetEvent.Status != 0;
+                           bool istSpsRueckmeldefehler = kranfahrtBeendetEvent.Status != 0 && kranfahrtBeendetEvent.QuelleLeer != 1;
                            AktuelleFahrtResult result = istSpsRueckmeldefehler
                               ? _aktuelleFahrtRepository.HoldAktuelleFahrtNachSpsRueckmeldefehler(kranfahrtBeendetEvent)
                               : _aktuelleFahrtRepository.CompleteAktuelleFahrt(kranfahrtBeendetEvent);
@@ -380,6 +380,13 @@ namespace Falcom
                               result.AuftragID,
                               result.AuftragsTyp,
                               result.IstMengeKg);
+
+                           if (kranfahrtBeendetEvent.QuelleLeer == 1 && result.Success)
+                           {
+                              _logger.LogWarning(
+                                 "0210|QuelleLeer=1: Gesamte Kranfahrt beendet und historisiert. Auftrag={AuftragID}, Typ={AuftragsTyp}. {Reason}",
+                                 result.AuftragID, result.AuftragsTyp, result.Reason);
+                           }
 
                            if (istSpsRueckmeldefehler && result.Success)
                            {
@@ -518,39 +525,6 @@ namespace Falcom
          {
             _logger.LogCritical(ex, "0037|Schwerwiegender Fehler ausserhalb der Hauptschleife. Dienst wird beendet!");
          }
-      }
-
-      private void LogWatchdogSummaryIfDue(int currentLebensZaehler)
-      {
-         DateTime nowUtc = DateTime.UtcNow;
-
-         if (nowUtc < nextWatchdogSummaryUtc)
-         {
-            return;
-         }
-
-         _logger.LogInformation(
-            "0043|Watchdog aktiv. In den letzten 60 Sekunden wurden {WatchdogCount} Watchdog-Events verarbeitet. Aktueller LebensZaehler={LebensZaehler}.",
-            watchdogEventsInCurrentMinute,
-            currentLebensZaehler);
-
-         watchdogEventsInCurrentMinute = 0;
-         nextWatchdogSummaryUtc = nowUtc.AddMinutes(1);
-      }
-
-      private void LogCwWatchdogSummaryIfDue(int currentLebensZaehler)
-      {
-         if (currentLebensZaehler != 0 && currentLebensZaehler % 60 != 0)
-         {
-            return;
-         }
-
-         _logger.LogInformation(
-            "0306|CW-Watchdog aktiv. In den letzten ca. 60 Sekunden wurden {WatchdogCount} CW-Watchdog-Events verarbeitet. Aktueller LebensZaehler={LebensZaehler}.",
-            cwWatchdogEventsInCurrentMinute,
-            currentLebensZaehler);
-
-         cwWatchdogEventsInCurrentMinute = 0;
       }
 
       private void InitializeStateFromDatabase()

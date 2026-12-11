@@ -44,9 +44,6 @@ namespace Falcom
                Convert.ToInt32(reader["diMasseTol_pos"]),
                Convert.ToInt32(reader["diMasseTol_neg"]),
                Convert.ToSingle(reader["rKraftStufenPro100Kg"]),
-               Convert.ToBoolean(reader["xAbwurfFlach"]),
-               Convert.ToBoolean(reader["xAbwurfAbzett"]),
-               Convert.ToBoolean(reader["xAbwurfTippen"]),
                Convert.ToBoolean(reader["xNachfassenMag_Aus"]),
                Convert.ToBoolean(reader["xNachfassenMag_Dauernd"]),
                Convert.ToBoolean(reader["xKreislauf"])));
@@ -87,9 +84,6 @@ namespace Falcom
                             diMasseTol_pos = @DiMasseTolPos,
                             diMasseTol_neg = @DiMasseTolNeg,
                             rKraftStufenPro100Kg = @RKraftStufenPro100Kg,
-                            xAbwurfFlach = @XAbwurfFlach,
-                            xAbwurfAbzett = @XAbwurfAbzett,
-                            xAbwurfTippen = @XAbwurfTippen,
                             xNachfassenMag_Aus = @XNachfassenMagAus,
                             xNachfassenMag_Dauernd = @XNachfassenMagDauernd,
                             xKreislauf = @XKreislauf
@@ -115,7 +109,6 @@ namespace Falcom
                       Ziel_Cr_Min, Ziel_Cr_Max, Ziel_Mg_Min, Ziel_Mg_Max,
                       Datum_Zeit, diMasseGattMin, diZeitAbtippen, diMasseVorAbtippen,
                       diMasseTol_pos, diMasseTol_neg, rKraftStufenPro100Kg,
-                      xAbwurfFlach, xAbwurfAbzett, xAbwurfTippen,
                       xNachfassenMag_Aus, xNachfassenMag_Dauernd, xKreislauf)
                   VALUES
                      (@ID, @MaterialName, 0, 0, 0, 0, 0, 0,
@@ -125,7 +118,6 @@ namespace Falcom
                       0, 999, 0, 999,
                       @DatumZeit, @DiMasseGattMin, @DiZeitAbtippen, @DiMasseVorAbtippen,
                       @DiMasseTolPos, @DiMasseTolNeg, @RKraftStufenPro100Kg,
-                      @XAbwurfFlach, @XAbwurfAbzett, @XAbwurfTippen,
                       @XNachfassenMagAus, @XNachfassenMagDauernd, @XKreislauf);
                   """,
                   connection,
@@ -170,9 +162,6 @@ namespace Falcom
          command.Parameters.Add("@DiMasseTolPos", SqlDbType.Int).Value = eintrag.DiMasseTolPos;
          command.Parameters.Add("@DiMasseTolNeg", SqlDbType.Int).Value = eintrag.DiMasseTolNeg;
          command.Parameters.Add("@RKraftStufenPro100Kg", SqlDbType.Decimal).Value = Convert.ToDecimal(eintrag.RKraftStufenPro100Kg);
-         command.Parameters.Add("@XAbwurfFlach", SqlDbType.Bit).Value = eintrag.XAbwurfFlach;
-         command.Parameters.Add("@XAbwurfAbzett", SqlDbType.Bit).Value = eintrag.XAbwurfAbzett;
-         command.Parameters.Add("@XAbwurfTippen", SqlDbType.Bit).Value = eintrag.XAbwurfTippen;
          command.Parameters.Add("@XNachfassenMagAus", SqlDbType.Bit).Value = eintrag.XNachfassenMagAus;
          command.Parameters.Add("@XNachfassenMagDauernd", SqlDbType.Bit).Value = eintrag.XNachfassenMagDauernd;
          command.Parameters.Add("@XKreislauf", SqlDbType.Bit).Value = eintrag.XKreislauf;

@@ -2,13 +2,11 @@ namespace Falcom
 {
    public sealed class CwWatchdogSender : IDisposable
    {
-      private static readonly TimeSpan SendErrorLogThrottle = TimeSpan.FromSeconds(60);
       private static readonly TimeSpan SendLockTimeout = TimeSpan.FromMilliseconds(250);
 
       private readonly ILogger<CwWatchdogSender> _logger;
       private readonly OPC_Client_Crane _opcClientCrane;
       private readonly SemaphoreSlim sendLock = new(1, 1);
-      private DateTime nextSendErrorLogUtc = DateTime.MinValue;
       private bool initialValueLogged;
 
       public CwWatchdogSender(
@@ -25,13 +23,9 @@ namespace Falcom
       {
          if (!await sendLock.WaitAsync(SendLockTimeout, stoppingToken))
          {
-            if (DateTime.UtcNow >= nextSendErrorLogUtc)
-            {
-               _logger.LogWarning(
-                  "0307|CW-Watchdog-Lebenszaehler wird uebersprungen, weil ein vorheriger OPC-Sendelauf noch blockiert. LebensZaehler={LebensZaehler}.",
-                  lebensZaehler);
-               nextSendErrorLogUtc = DateTime.UtcNow + SendErrorLogThrottle;
-            }
+            _logger.LogWarning(
+               "0307|CW-Watchdog-Lebenszaehler wird uebersprungen, weil ein vorheriger OPC-Sendelauf noch blockiert. LebensZaehler={LebensZaehler}.",
+               lebensZaehler);
 
             return;
          }
@@ -53,20 +47,15 @@ namespace Falcom
 
             if (result.Success)
             {
-               nextSendErrorLogUtc = DateTime.MinValue;
-               _logger.LogDebug(
+               _logger.LogInformation(
                   "0304|CW-Watchdog LebensZaehler={Counter} gesendet.",
                   lebensZaehler);
                return;
             }
 
-            if (DateTime.UtcNow >= nextSendErrorLogUtc)
-            {
-               _logger.LogWarning(
-                  "0305|CW-Watchdog-Lebenszaehler konnte nicht gesendet werden. Grund={Reason}. Weitere gleiche Sendefehler werden fuer 60 Sekunden gedrosselt.",
-                  result.Reason);
-               nextSendErrorLogUtc = DateTime.UtcNow + SendErrorLogThrottle;
-            }
+            _logger.LogWarning(
+               "0305|CW-Watchdog-Lebenszaehler konnte nicht gesendet werden. Grund={Reason}.",
+               result.Reason);
          }
          finally
          {

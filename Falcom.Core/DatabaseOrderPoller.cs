@@ -12,16 +12,11 @@ namespace Falcom
    public sealed class DatabaseOrderPoller : BackgroundService
    {
       private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
-      private static readonly TimeSpan PollSummaryInterval = TimeSpan.FromMinutes(1);
 
       private readonly ILogger<DatabaseOrderPoller> _logger;
       private readonly ConfigManager _configManager;
       private readonly FalcomEventQueue _eventQueue;
       private readonly FalcomRuntimeStatus _runtimeStatus;
-      private int pollCount;
-      private int blockedPollCount;
-      private int idlePollCount;
-      private DateTime nextPollSummaryUtc = DateTime.UtcNow.Add(PollSummaryInterval);
 
       public DatabaseOrderPoller(
          ILogger<DatabaseOrderPoller> logger,
@@ -45,14 +40,13 @@ namespace Falcom
          {
             try
             {
-               pollCount++;
                _runtimeStatus.SetAuftragsPollerPruefung();
                _runtimeStatus.SetFreigabePruefung();
 
                if (IsAnyOrderInProgress())
                {
-                  blockedPollCount++;
-                  LogPollSummaryIfDue();
+                  _logger.LogInformation(
+                     "0005|Datenbank-Poller: Keine neue Kranfahrt gesucht, weil bereits ein Auftrag in Bearbeitung ist.");
                   await Task.Delay(PollInterval, stoppingToken);
                   continue;
                }
@@ -75,10 +69,10 @@ namespace Falcom
                }
                else
                {
-                  idlePollCount++;
+                  _logger.LogInformation(
+                     "0006|Datenbank-Poller: Keine neue Kranfahrt vorhanden. Grund={Reason}",
+                     pendingKranfahrt.Reason);
                }
-
-               LogPollSummaryIfDue();
             }
             catch (OperationCanceledException)
             {
@@ -93,28 +87,6 @@ namespace Falcom
 
             await Task.Delay(PollInterval, stoppingToken);
          }
-      }
-
-      private void LogPollSummaryIfDue()
-      {
-         DateTime nowUtc = DateTime.UtcNow;
-
-         if (nowUtc < nextPollSummaryUtc)
-         {
-            return;
-         }
-
-         _logger.LogInformation(
-            "0005|Datenbank-Poller aktiv. In den letzten {Seconds:N0} Sekunden: Polls={PollCount}, blockiert={BlockedPollCount}, ohne neue Kranfahrt={IdlePollCount}.",
-            PollSummaryInterval.TotalSeconds,
-            pollCount,
-            blockedPollCount,
-            idlePollCount);
-
-         pollCount = 0;
-         blockedPollCount = 0;
-         idlePollCount = 0;
-         nextPollSummaryUtc = nowUtc.Add(PollSummaryInterval);
       }
 
       private bool IsAnyOrderInProgress()

@@ -166,7 +166,9 @@ namespace Falcom
          using SqlConnection connection = new(_configManager.ConnectionString);
          using SqlCommand command = CreateStoredProcedureCommand(
             connection,
-            "dbo.FALCOM_CompleteAktuelleFahrt");
+            kranfahrtBeendetEvent.QuelleLeer == 1
+               ? "dbo.FALCOM_CompleteFahrtQuelleLeer"
+               : "dbo.FALCOM_CompleteAktuelleFahrt");
 
          command.Parameters.Add("@AuftragsNummer", SqlDbType.BigInt).Value =
             kranfahrtBeendetEvent.AuftragsNummer;

@@ -104,22 +104,12 @@ namespace Falcom
       private OpcSubscription? eOfenSubscription = null;
       private bool spsDataUnavailable;
       private volatile bool spsLebensZaehlerFreigegeben;
-      private DateTime nextDataFlowErrorLogUtc = DateTime.MinValue;
       private DateTime subscriptionCreatedUtc = DateTime.MinValue;
       private DateTime lastEvent201ReceivedUtc = DateTime.MinValue;
       private DateTime event201WatchdogFaultStartedUtc = DateTime.MinValue;
-      private DateTime nextEvent201WatchdogLogUtc = DateTime.MinValue;
-      private DateTime nextKranSpsLebensZaehlerLogUtc = DateTime.UtcNow.AddMinutes(1);
-      private DateTime nextEvent203LogUtc = DateTime.UtcNow.AddMinutes(1);
-      private DateTime nextEvent203ConfigurationLogUtc = DateTime.MinValue;
-      private DateTime nextBackgroundReconnectLogUtc = DateTime.MinValue;
-      private DateTime nextCwBackgroundReconnectLogUtc = DateTime.MinValue;
-      private DateTime nextEOfenBackgroundReconnectLogUtc = DateTime.MinValue;
       private int kranfahrtAuftragTelegrammNummer;
       private bool kranfahrtAuftragZaehlerInitialisiert;
-      private int kranSpsLebensZaehlerEventsInCurrentMinute;
       private int? lastEvent201Value;
-      private int event203EventsInCurrentMinute;
       private int backgroundReconnectLoopRunning;
       private int cwBackgroundReconnectLoopRunning;
       private int eOfenBackgroundReconnectLoopRunning;
@@ -397,11 +387,7 @@ namespace Falcom
             {
                MarkOpcDataFlowUnavailable("Reconnect laeuft", "OPC-Datenfluss nicht freigegeben");
 
-               if (DateTime.UtcNow >= nextDataFlowErrorLogUtc)
-               {
-                  _logger.LogError(ex, "0016|SPS-Datenpruefung fehlgeschlagen. Wiederherstellungsversuch {Attempt} in {DelaySeconds} Sekunden. Weitere gleiche Datenflussfehler werden fuer 60 Sekunden gedrosselt.", attempt, ConnectRetryDelay.TotalSeconds);
-                  nextDataFlowErrorLogUtc = DateTime.UtcNow.AddMinutes(1);
-               }
+               _logger.LogError(ex, "0016|SPS-Datenpruefung fehlgeschlagen. Wiederherstellungsversuch {Attempt} in {DelaySeconds} Sekunden.", attempt, ConnectRetryDelay.TotalSeconds);
 
                await Task.Delay(ConnectRetryDelay, cancellationToken);
 
@@ -513,16 +499,12 @@ namespace Falcom
                      {
                         MarkOpcDataFlowUnavailable("Reconnect laeuft", "OPC Reconnect laeuft");
 
-                        if (DateTime.UtcNow >= nextBackgroundReconnectLogUtc)
-                        {
-                           _logger.LogWarning(
-                              "005F|OPC-Hintergrund-Reconnect Versuch={Attempt} noch nicht erfolgreich. Naechster Versuch in {DelaySeconds} Sekunden. Fehler={ExceptionType}: {Message}",
-                              attempt,
-                              ConnectRetryDelay.TotalSeconds,
-                              ex.GetType().Name,
-                              ex.Message);
-                           nextBackgroundReconnectLogUtc = DateTime.UtcNow.AddMinutes(1);
-                        }
+                        _logger.LogWarning(
+                           "005F|OPC-Hintergrund-Reconnect Versuch={Attempt} noch nicht erfolgreich. Naechster Versuch in {DelaySeconds} Sekunden. Fehler={ExceptionType}: {Message}",
+                           attempt,
+                           ConnectRetryDelay.TotalSeconds,
+                           ex.GetType().Name,
+                           ex.Message);
                      }
 
                      attempt++;
@@ -650,16 +632,12 @@ namespace Falcom
                      {
                         _runtimeStatus.SetCwLebensZaehlerUnavailable("CW Reconnect laeuft");
 
-                        if (DateTime.UtcNow >= nextCwBackgroundReconnectLogUtc)
-                        {
-                           _logger.LogWarning(
-                              "0326|CW-OPC-Hintergrund-Reconnect Versuch={Attempt} noch nicht erfolgreich. Naechster Versuch in {DelaySeconds} Sekunden. Fehler={ExceptionType}: {Message}",
-                              attempt,
-                              ConnectRetryDelay.TotalSeconds,
-                              ex.GetType().Name,
-                              ex.Message);
-                           nextCwBackgroundReconnectLogUtc = DateTime.UtcNow.AddMinutes(1);
-                        }
+                        _logger.LogWarning(
+                           "0326|CW-OPC-Hintergrund-Reconnect Versuch={Attempt} noch nicht erfolgreich. Naechster Versuch in {DelaySeconds} Sekunden. Fehler={ExceptionType}: {Message}",
+                           attempt,
+                           ConnectRetryDelay.TotalSeconds,
+                           ex.GetType().Name,
+                           ex.Message);
                      }
 
                      attempt++;
@@ -745,16 +723,12 @@ namespace Falcom
                      {
                         _runtimeStatus.SetEOfenLebensZaehlerUnavailable("E-Ofen Reconnect laeuft");
 
-                        if (DateTime.UtcNow >= nextEOfenBackgroundReconnectLogUtc)
-                        {
-                           _logger.LogWarning(
-                              "0526|E-Ofen-OPC-Hintergrund-Reconnect Versuch={Attempt} noch nicht erfolgreich. Naechster Versuch in {DelaySeconds} Sekunden. Fehler={ExceptionType}: {Message}",
-                              attempt,
-                              ConnectRetryDelay.TotalSeconds,
-                              ex.GetType().Name,
-                              ex.Message);
-                           nextEOfenBackgroundReconnectLogUtc = DateTime.UtcNow.AddMinutes(1);
-                        }
+                        _logger.LogWarning(
+                           "0526|E-Ofen-OPC-Hintergrund-Reconnect Versuch={Attempt} noch nicht erfolgreich. Naechster Versuch in {DelaySeconds} Sekunden. Fehler={ExceptionType}: {Message}",
+                           attempt,
+                           ConnectRetryDelay.TotalSeconds,
+                           ex.GetType().Name,
+                           ex.Message);
                      }
 
                      attempt++;
@@ -1029,15 +1003,6 @@ namespace Falcom
                      GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "rKraftStufenPro100Kg")),
                      eintrag?.RKraftStufenPro100Kg ?? 0f);
                   WriteRequiredNode(
-                     GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xAbwurfFlach")),
-                     eintrag?.XAbwurfFlach ?? false);
-                  WriteRequiredNode(
-                     GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xAbwurfAbzett")),
-                     eintrag?.XAbwurfAbzett ?? false);
-                  WriteRequiredNode(
-                     GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xAbwurfTippen")),
-                     eintrag?.XAbwurfTippen ?? false);
-                  WriteRequiredNode(
                      GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xNachfassenMag_Aus")),
                      eintrag?.XNachfassenMagAus ?? false);
                   WriteRequiredNode(
@@ -1104,9 +1069,6 @@ namespace Falcom
                      ReadRequiredInt32Node(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "diMasseTol_pos"))),
                      ReadRequiredInt32Node(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "diMasseTol_neg"))),
                      ReadRequiredSingleNode(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "rKraftStufenPro100Kg"))),
-                     ReadRequiredBooleanNode(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xAbwurfFlach"))),
-                     ReadRequiredBooleanNode(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xAbwurfAbzett"))),
-                     ReadRequiredBooleanNode(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xAbwurfTippen"))),
                      ReadRequiredBooleanNode(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xNachfassenMag_Aus"))),
                      ReadRequiredBooleanNode(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xNachfassenMag_Dauernd"))),
                      ReadRequiredBooleanNode(GetRequiredConfiguredEventNode(event105OpcNodesByName, Event105Name, GetMaterialEigenschaftenParaNodeName(index, "xKreislauf")))));
@@ -2137,7 +2099,6 @@ namespace Falcom
          subscriptionCreatedUtc = DateTime.UtcNow;
          lastEvent201ReceivedUtc = DateTime.MinValue;
          event201WatchdogFaultStartedUtc = DateTime.MinValue;
-         nextEvent201WatchdogLogUtc = DateTime.MinValue;
 
          if (!ConnectChannels())
          {
@@ -2260,16 +2221,12 @@ namespace Falcom
             event201WatchdogFaultStartedUtc = nowUtc;
          }
 
-         if (nowUtc >= nextEvent201WatchdogLogUtc)
-         {
-            _logger.LogError(
-               "0061|Event_201 Subscription-Watchdog: Seit {AgeSeconds:F0} Sekunden kein SPS-Lebenszaehler empfangen. Radikaler Reconnect wird gestartet. Node={Node}, LetzterWert={LastValue}, Initialphase={InitialWait}.",
-               age.TotalSeconds,
-               event201NodeId,
-               lastEvent201Value,
-               initialWait);
-            nextEvent201WatchdogLogUtc = nowUtc.AddSeconds(30);
-         }
+         _logger.LogError(
+            "0061|Event_201 Subscription-Watchdog: Seit {AgeSeconds:F0} Sekunden kein SPS-Lebenszaehler empfangen. Radikaler Reconnect wird gestartet. Node={Node}, LetzterWert={LastValue}, Initialphase={InitialWait}.",
+            age.TotalSeconds,
+            event201NodeId,
+            lastEvent201Value,
+            initialWait);
 
          MarkOpcDataFlowUnavailable("Reconnect laeuft", "Event_201 bleibt aus");
          throw new InvalidOperationException(
@@ -2683,24 +2640,6 @@ namespace Falcom
          return true;
       }
 
-      private void LogKranSpsLebensZaehlerSummaryIfDue(int currentLebensZaehler)
-      {
-         DateTime nowUtc = DateTime.UtcNow;
-
-         if (nowUtc < nextKranSpsLebensZaehlerLogUtc)
-         {
-            return;
-         }
-
-         _logger.LogInformation(
-            "004E|Event_201 aktiv. In den letzten 60 Sekunden wurden {EventCount} Event_201-Telegramme empfangen. Aktueller Zaehler={LebensZaehler}.",
-            kranSpsLebensZaehlerEventsInCurrentMinute,
-            currentLebensZaehler);
-
-         kranSpsLebensZaehlerEventsInCurrentMinute = 0;
-         nextKranSpsLebensZaehlerLogUtc = nowUtc.AddMinutes(1);
-      }
-
       private bool IsEvent203TriggerNode(string nodeId)
       {
          return event203OpcNodesByName.TryGetValue(Event203TriggerNodeName, out string? triggerNode)
@@ -2756,9 +2695,13 @@ namespace Falcom
             aktuellePosHubZ = GetRequiredEventInt32(eventValues, PosHubNodeName);
             aktuellerMagnetAn = GetOptionalEventInt32(eventValues, MagnetAnNodeName);
             aktuelleMasseNetto = GetOptionalEventInt32(eventValues, MasseNettoNodeName);
-            event203EventsInCurrentMinute++;
-
-            LogEvent203SummaryIfDue();
+            _logger.LogInformation(
+               "005A|Event_203 empfangen: PosKran={PosKran}, PosKatze={PosKatze}, PosHub={PosHub}, MagnetAn={MagnetAn}, MasseNetto={MasseNetto}.",
+               aktuellePosKranX,
+               aktuellePosKatzeY,
+               aktuellePosHubZ,
+               aktuellerMagnetAn,
+               aktuelleMasseNetto);
          }
          catch (Exception ex)
          {
@@ -3563,40 +3506,9 @@ namespace Falcom
 
       private void LogEvent203ConfigurationIssueIfDue(string reason)
       {
-         DateTime nowUtc = DateTime.UtcNow;
-
-         if (nowUtc < nextEvent203ConfigurationLogUtc)
-         {
-            return;
-         }
-
          _logger.LogWarning(
             "005B|Event_203-Konfiguration ist nicht lesebereit: {Reason}",
             reason);
-
-         nextEvent203ConfigurationLogUtc = nowUtc.AddMinutes(1);
-      }
-
-      private void LogEvent203SummaryIfDue()
-      {
-         DateTime nowUtc = DateTime.UtcNow;
-
-         if (nowUtc < nextEvent203LogUtc)
-         {
-            return;
-         }
-
-         _logger.LogInformation(
-            "005A|Event_203 aktiv. In den letzten 60 Sekunden wurden {EventCount} Status-Telegramme empfangen. PosKran={PosKran}, PosKatze={PosKatze}, PosHub={PosHub}, MagnetAn={MagnetAn}, MasseNetto={MasseNetto}.",
-            event203EventsInCurrentMinute,
-            aktuellePosKranX,
-            aktuellePosKatzeY,
-            aktuellePosHubZ,
-            aktuellerMagnetAn,
-            aktuelleMasseNetto);
-
-         event203EventsInCurrentMinute = 0;
-         nextEvent203LogUtc = nowUtc.AddMinutes(1);
       }
       private void HandleDataChange(object sender, OpcDataChangeReceivedEventArgs e)
       {
@@ -3638,9 +3550,7 @@ if (string.Equals(
                   return;
                }
 
-               kranSpsLebensZaehlerEventsInCurrentMinute++;
                _runtimeStatus.SetSpsLebensZaehlerReceived(lebensZaehler);
-               LogKranSpsLebensZaehlerSummaryIfDue(lebensZaehler);
                return;
             }
             if (IsEvent203TriggerNode(changedNodeId))
@@ -3864,6 +3774,7 @@ if (string.Equals(
          object auftragIdValue = ReadRequiredKranfahrtBeendetPayloadValue(KranfahrtBeendetEvent.AuftragNummerNodeName, KranfahrtBeendetEvent.AuftragsNummerOPCNode);
          object teilfahrtValue = ReadRequiredKranfahrtBeendetPayloadValue(KranfahrtBeendetEvent.AuftragTeilfahrtNodeName, KranfahrtBeendetEvent.TeilfahrtIDOPCNode);
          object quelleValue = ReadRequiredKranfahrtBeendetPayloadValue(KranfahrtBeendetEvent.QuelleNodeName, KranfahrtBeendetEvent.KranQuelleOPCNode);
+         object quelleLeerValue = ReadRequiredKranfahrtBeendetPayloadValue(KranfahrtBeendetEvent.QuelleLeerNodeName, KranfahrtBeendetEvent.QuelleLeerOPCNode);
          object zielValue = ReadRequiredKranfahrtBeendetPayloadValue(KranfahrtBeendetEvent.ZielNodeName, KranfahrtBeendetEvent.KranZielOPCNode);
          object statusValue = ReadRequiredKranfahrtBeendetPayloadValue(KranfahrtBeendetEvent.StatusNodeName, KranfahrtBeendetEvent.StatusOPCNode);
          object istGewichtValue = ReadRequiredKranfahrtBeendetPayloadValue(KranfahrtBeendetEvent.IstGewichtNodeName, KranfahrtBeendetEvent.IstGewichtOPCNode);
@@ -3871,19 +3782,21 @@ if (string.Equals(
          int auftragId = Convert.ToInt32(auftragIdValue);
          int teilfahrtID = Convert.ToInt32(teilfahrtValue);
          string kranQuelle = Convert.ToString(quelleValue) ?? string.Empty;
+         int quelleLeer = Convert.ToInt32(quelleLeerValue);
          string kranZiel = Convert.ToString(zielValue) ?? string.Empty;
          int status = Convert.ToInt32(statusValue);
          double istGewicht = Convert.ToDouble(istGewichtValue);
 
          _logger.LogInformation(
-            "0085|KranfahrtBeendet Payload aus OPC gelesen: Auftrag={AuftragId}, Teilfahrt={TeilfahrtID}, Quelle={Quelle}, Ziel={Ziel}, Status={Status}, IstGewicht={IstGewicht}, AenderungsZaehler={AenderungsZaehler}.",
+            "0085|KranfahrtBeendet Payload aus OPC gelesen: Auftrag={AuftragId}, Teilfahrt={TeilfahrtID}, Quelle={Quelle}, Ziel={Ziel}, Status={Status}, IstGewicht={IstGewicht}, AenderungsZaehler={AenderungsZaehler}, QuelleLeer={QuelleLeer}.",
             auftragId,
             teilfahrtID,
             kranQuelle,
             kranZiel,
             status,
             istGewicht,
-            aenderungsZaehler);
+            aenderungsZaehler,
+            quelleLeer);
 
          return new KranfahrtBeendetPayload(
             auftragId,
@@ -3892,7 +3805,8 @@ if (string.Equals(
             kranZiel,
             status,
             istGewicht,
-            aenderungsZaehler);
+            aenderungsZaehler,
+            quelleLeer);
       }
 
       private bool SollKranfahrtBeendetInitialwertVerarbeitetWerden(KranfahrtBeendetPayload payload)
@@ -3934,7 +3848,8 @@ if (string.Equals(
             payload.KranZiel,
             payload.Status,
             payload.IstGewicht,
-            payload.AenderungsZaehler);
+            payload.AenderungsZaehler,
+            payload.QuelleLeer);
 
          if (!_eventQueue.Writer.TryWrite(kranEvent))
          {
@@ -3942,14 +3857,15 @@ if (string.Equals(
             return;
          }
          _logger.LogInformation(
-            "0028|KranfahrtBeendetEvent eingereiht: Auftrag={AuftragId}, Teilfahrt={TeilfahrtID}, Quelle={Quelle}, Ziel={Ziel}, Status={Status}, IstGewicht={IstGewicht}, AenderungsZaehler={AenderungsZaehler}",
+            "0028|KranfahrtBeendetEvent eingereiht: Auftrag={AuftragId}, Teilfahrt={TeilfahrtID}, Quelle={Quelle}, Ziel={Ziel}, Status={Status}, IstGewicht={IstGewicht}, AenderungsZaehler={AenderungsZaehler}, QuelleLeer={QuelleLeer}",
             payload.AuftragId,
             payload.TeilfahrtID,
             payload.KranQuelle,
             payload.KranZiel,
             payload.Status,
             payload.IstGewicht,
-            payload.AenderungsZaehler);
+            payload.AenderungsZaehler,
+            payload.QuelleLeer);
 
          SendKranfahrtBeendetLiveSnapshot(
             payload.AenderungsZaehler,
@@ -3968,7 +3884,8 @@ if (string.Equals(
          string KranZiel,
          int Status,
          double IstGewicht,
-         int AenderungsZaehler);
+         int AenderungsZaehler,
+         int QuelleLeer);
 
       private sealed record LkwPlatzLeerPayload(
          int AuftragID,
